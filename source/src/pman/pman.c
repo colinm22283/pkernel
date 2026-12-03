@@ -93,6 +93,8 @@ void pman_context_load_table(pman_context_t * context) {
 }
 
 void pman_fork_context(pman_context_t * dst, pman_context_t * src) {
+    /* valloc_fork(&dst->valloc, &src->valloc); */
+
     for (
         pman_mapping_t * m = src->head.next;
         m != &src->tail;
@@ -211,10 +213,14 @@ pman_range_t * pman_add_anon_map_sources(
 
     pman_mapping_t ** mappings = heap_alloc_debug(source_count * sizeof(pman_mapping_t *), "pman_add_anon_map mappings");
 
+    printf("Test 2: %p\n", vaddr);
+
     page_data_t * current_vaddr;
     if (vaddr == NULL) current_vaddr = valloc_alloc(&context->valloc, PAGE_SIZE * source_count);
     else current_vaddr = valloc_reserve(&context->valloc, vaddr, PAGE_SIZE * source_count);
     vaddr = current_vaddr;
+
+    printf("Test 2: %p\n", vaddr);
 
     for (size_t i = 0; i < source_count; i++) {
         mappings[i] = pman_mapping_init(context, sources[i], current_vaddr, flags, prot);
@@ -384,12 +390,17 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
 
     process_t * current_process = scheduler_current_process();
 
-    kprintf(
-        "Page fault caught for access to %p while executing at %p from process %i",
-        (void *) fault_vaddr,
-        (void *) tsr->rip,
-        current_process->id
-    );
+    if ((intptr_t) fault_vaddr < 0x10000) {
+        printf(
+            "Page fault caught for access to %p while executing at %p from process %i\n",
+            (void *) fault_vaddr,
+            (void *) tsr->rip,
+            current_process->id
+        );
+
+        printf("%i\n", current_process->argc);
+        printf("%p\n", current_process->argv[0]);
+    }
 
     pman_context_t * context = current_process->paging_context;
 
@@ -397,6 +408,7 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
 
     if (mapping == NULL) {
         /* panic0("User attempted to access unmapped page"); */
+        printf("Killing a process for accessing %p\n", fault_vaddr);
         process_kill(current_process);
     }
 

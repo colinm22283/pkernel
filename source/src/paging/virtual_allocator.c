@@ -6,6 +6,8 @@
 #include <util/math/div_up.h>
 #include <sys/paging/page_size.h>
 
+#include <debug/printf.h>
+
 #include <entry_error.h>
 
 #define VALLOC_REGION_SIZE (0x1000000000000)
@@ -39,6 +41,39 @@ void valloc_free(valloc_t * valloc) {
         heap_free(node);
 
         node = next;
+    }
+}
+
+void valloc_fork(valloc_t * dst, valloc_t * src) {
+    valloc_node_t * node = dst->head.next;
+
+    while (node != &dst->tail) {
+        valloc_node_t * next = node->next;
+
+        heap_free(node);
+
+        node = next;
+    }
+
+    node = src->head.next;
+
+    while (node != &src->tail) {
+        if (node->start_addr == 0) {
+            printf("Hello %i\n", (int) node->size_pages);
+        }
+        valloc_node_t * new_node = heap_alloc_debug(sizeof(valloc_node_t), "valloc_node_t alloc");
+
+        new_node->is_free = node->is_free;
+        new_node->start_addr = node->start_addr;
+        new_node->size_pages = node->size_pages;
+
+        new_node->prev = dst->tail.prev;
+        new_node->next = &dst->tail;
+
+        dst->tail.prev->next = new_node;
+        dst->tail.prev = new_node;
+
+        node = node->next;
     }
 }
 

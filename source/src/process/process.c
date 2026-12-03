@@ -80,6 +80,12 @@ process_t * process_create_fork(process_t * parent) {
     fs_directory_entry_add_reference(parent->working_dir);
     process->working_dir = parent->working_dir;
 
+    if (parent->argc != 0) {
+        process->argv = heap_alloc_debug(parent->argc * sizeof(const char *), "proccess fork args");
+        memcpy(process->argv, parent->argv, parent->argc * sizeof(const char *));
+        process->argc = parent->argc;
+    }
+
     return process;
 }
 

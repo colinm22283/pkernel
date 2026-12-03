@@ -162,8 +162,10 @@ int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_siz
 
 int unix_socket_write(unix_socket_t * socket, const char * data, fs_size_t size, fs_size_t * wrote) {
     if (socket->paired_socket == NULL) {
-        return ERROR_NO_ADDR;
+        return -ENOTCONN;
     }
+
+    kprintf("Writing %i", (int) size);
 
     unix_packet_t * packet = heap_alloc_debug(sizeof(unix_packet_t), "unix_socket packet");
 
