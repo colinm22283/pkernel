@@ -200,7 +200,6 @@ __NORETURN void stack_segment_fault_handler(task_state_record_t * tsr) {
 }
 
 __NORETURN void general_protection_fault_handler(task_state_record_t * tsr) {
-    hlt();
     uint64_t old_pml4t_paddr = read_page_table();
     uint64_t new_pml4t_paddr = pman_kernel_context()->tlt_paddr;
 

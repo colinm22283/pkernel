@@ -50,9 +50,9 @@ static inline void timer_update(timer_t * timer) {
         case WAITING: {
             if (timer->current_ticks >= timer->start_ticks) {
                 timer->state = RUNNING;
-                timer->handler(timer);
-
                 timer->current_ticks -= timer->start_ticks;
+
+                timer->handler(timer); // timer MUST NOT BE USED AFTER THIS
             }
         } break;
 
@@ -66,16 +66,11 @@ static inline void timer_update(timer_t * timer) {
     }
 }
 
-uint64_t timers_interrupt_count = 0;
 void timers_interrupt_handler(__MAYBE_UNUSED interrupt_code_t channel, __MAYBE_UNUSED task_state_record_t * isr, __MAYBE_UNUSED void * error_code) {
     timers_update();
-
-    timers_interrupt_count = 0;
 }
 
 void timers_init(void) {
-    timers_interrupt_count = 0;
-
     timers_head.prev = NULL;
     timers_head.next = &timers_tail;
 

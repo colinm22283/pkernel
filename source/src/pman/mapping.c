@@ -43,6 +43,8 @@ pman_mapping_t * pman_mapping_init(
     /* else { */
     /* } */
 
+    valloc_reserve(&context->valloc, vaddr);
+
     mapping->next = context->head.next;
     mapping->prev = &context->head;
     context->head.next->prev = mapping;
@@ -59,7 +61,7 @@ void pman_mapping_free(pman_mapping_t * mapping) {
         paging_unmap(mapping->context->tlt, &mapping->mapping);
     }
 
-    /* valloc_release(&mapping->context->valloc, mapping->vaddr); */
+    valloc_release(&mapping->context->valloc, mapping->vaddr);
 
     pman_source_sub_ref(mapping->source);
 

@@ -25,7 +25,7 @@ void sys_paging_map_kernel_regions(pman_context_t * context) {
         bitmap_pml4t_entry->present = true;
         bitmap_pml4t_entry->read_write = true;
 
-        valloc_reserve(&context->valloc, PAGING_BITMAP_VADDR, PDPT_SIZE);
+        /* valloc_reserve_range(&context->valloc, PAGING_BITMAP_VADDR, PDPT_SIZE); */
     }
 
     {
@@ -37,7 +37,7 @@ void sys_paging_map_kernel_regions(pman_context_t * context) {
         entry->present = true;
         entry->read_write = true;
 
-        valloc_reserve(&context->valloc, PAGING_TALLOC_VADDR, PDPT_SIZE);
+        /* valloc_reserve_range(&context->valloc, PAGING_TALLOC_VADDR, PDPT_SIZE); */
     }
 
     {
@@ -49,7 +49,7 @@ void sys_paging_map_kernel_regions(pman_context_t * context) {
         entry->present = true;
         entry->read_write = true;
 
-        valloc_reserve(&context->valloc, PAGING_TMAP_VADDR, PDPT_SIZE);
+        /* valloc_reserve_range(&context->valloc, PAGING_TMAP_VADDR, PDPT_SIZE); */
     }
 
     {
@@ -61,7 +61,7 @@ void sys_paging_map_kernel_regions(pman_context_t * context) {
         entry->present = true;
         entry->read_write = true;
 
-        valloc_reserve(&context->valloc, PAGING_HEAP_VADDR, PDPT_SIZE);
+        /* valloc_reserve_range(&context->valloc, PAGING_HEAP_VADDR, PDPT_SIZE); */
     }
 
     /* pman_range_t * id_range = pman_add_anon_map_paddr( */
@@ -73,8 +73,6 @@ void sys_paging_map_kernel_regions(pman_context_t * context) {
         /* PMAN_EXECUTE | PMAN_WRITE */
     /* ); */
     /* if (id_range == NULL) panic0("Unable to map BIOS area"); */
-
-    valloc_reserve(&context->valloc, (void *) 0x0, 0x100000);
 
     kernel_executable_range = pman_add_anon_map_paddr(
         context,
@@ -88,8 +86,6 @@ void sys_paging_map_kernel_regions(pman_context_t * context) {
 }
 
 pman_range_t * sys_paging_map_kernel_executable(pman_context_t * context) {
-    valloc_reserve(&context->valloc, (void *) 0x0, 0x100000);
-
     return pman_copy_range(
         context,
         kernel_executable_range,

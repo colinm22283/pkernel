@@ -162,7 +162,7 @@ void * pman_source_map_to_kernel(pman_source_t * source) {
 
     pman_source_page_in(source);
 
-    void * vaddr = valloc_alloc(&pman_kernel_context()->valloc, PAGE_SIZE);
+    void * vaddr = valloc_alloc(&pman_kernel_context()->valloc);
 
     paging_map_ex(
         pman_kernel_context()->tlt,

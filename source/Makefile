@@ -137,6 +137,7 @@ CONFIG_TARGETS+=$(KN_CD)/prog_loader.h
 CONFIG_TARGETS+=$(KN_CD)/unix_socket.h
 CONFIG_TARGETS+=$(KN_CD)/exec.h
 CONFIG_TARGETS+=$(KN_CD)/limits.h
+CONFIG_TARGETS+=$(KN_CD)/virtual_allocator.h
 
 OPTIMIZATION=3
 

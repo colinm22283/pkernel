@@ -93,8 +93,6 @@ void pman_context_load_table(pman_context_t * context) {
 }
 
 void pman_fork_context(pman_context_t * dst, pman_context_t * src) {
-    /* valloc_fork(&dst->valloc, &src->valloc); */
-
     for (
         pman_mapping_t * m = src->head.next;
         m != &src->tail;
@@ -130,11 +128,11 @@ pman_range_t * pman_add_anon_map(
     pman_mapping_t ** mappings = heap_alloc_debug(size_pages * sizeof(pman_mapping_t *), "pman_add_anon_map mappings");
 
     page_data_t * current_vaddr;
-    if (vaddr == NULL) current_vaddr = valloc_alloc(&context->valloc, size_bytes);
-    else current_vaddr = valloc_reserve(&context->valloc, vaddr, size_bytes);
+    if (vaddr == NULL) current_vaddr = valloc_locate(&context->valloc, size_bytes);
+    else current_vaddr = vaddr;
     vaddr = current_vaddr;
 
-    kprintf("flags = %H", flags);
+    /* kprintf("flags = %H", flags); */
     for (size_t i = 0; i < size_pages; i++) {
         if (flags & PMAN_ANCHOR) sources[i] = pman_source_init_anon_kernel(0);
         else sources[i] = pman_source_init_anon();
@@ -177,8 +175,8 @@ pman_range_t * pman_add_anon_map_paddr(
 
     size_t current_paddr = paddr;
     page_data_t * current_vaddr;
-    if (vaddr == NULL) current_vaddr = valloc_alloc(&context->valloc, size_bytes);
-    else current_vaddr = valloc_reserve(&context->valloc, vaddr, size_bytes);
+    if (vaddr == NULL) current_vaddr = valloc_locate(&context->valloc, size_bytes);
+    else current_vaddr = vaddr;
     vaddr = current_vaddr;
 
     for (size_t i = 0; i < size_pages; i++) {
@@ -213,14 +211,10 @@ pman_range_t * pman_add_anon_map_sources(
 
     pman_mapping_t ** mappings = heap_alloc_debug(source_count * sizeof(pman_mapping_t *), "pman_add_anon_map mappings");
 
-    printf("Test 2: %p\n", vaddr);
-
     page_data_t * current_vaddr;
-    if (vaddr == NULL) current_vaddr = valloc_alloc(&context->valloc, PAGE_SIZE * source_count);
-    else current_vaddr = valloc_reserve(&context->valloc, vaddr, PAGE_SIZE * source_count);
+    if (vaddr == NULL) current_vaddr = valloc_locate(&context->valloc, source_count * PAGE_SIZE);
+    else current_vaddr = vaddr;
     vaddr = current_vaddr;
-
-    printf("Test 2: %p\n", vaddr);
 
     for (size_t i = 0; i < source_count; i++) {
         mappings[i] = pman_mapping_init(context, sources[i], current_vaddr, flags, prot);
@@ -251,8 +245,6 @@ pman_range_t * pman_copy_range(
 
     for (size_t i = 0; i < range->size; i++) {
         pman_source_add_ref(range->mappings[i]->source);
-
-        kprintf("ADDING MAPPING vaddr = %p", range->mappings[i]->vaddr);
 
         pman_mapping_t * new_mapping = pman_mapping_init(
             context,
@@ -413,15 +405,15 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
     }
 
     if (!mapping->active) {
-        kprintf("MAPPING: %p", mapping);
-        kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]);
-        for (int i = 0; i < 10; i++) {
-            kprintf("  BYTE: %H", ((unsigned char *) mapping->source->mapping.vaddr)[i + 0x100]);
-        }
+        /* kprintf("MAPPING: %p", mapping); */
+        /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
+        /* for (int i = 0; i < 10; i++) { */
+            /* kprintf("  BYTE: %H", ((unsigned char *) mapping->source->mapping.vaddr)[i + 0x100]); */
+        /* } */
 
         pman_mapping_map_in(mapping);
 
-        kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]);
+        /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
     }
     else {
         process_kill(current_process);

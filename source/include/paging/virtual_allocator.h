@@ -2,11 +2,14 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
+
+#include <config/virtual_allocator.h>
 
 typedef struct valloc_node_s {
-    bool is_free;
-    void * start_addr;
-    uint64_t size_pages;
+    intptr_t start_addr;
+
+    uint64_t page_booked[VALLOC_REGION_SIZE / 64];
 
     struct valloc_node_s * next;
     struct valloc_node_s * prev;
@@ -19,8 +22,8 @@ typedef struct {
 void valloc_init(valloc_t * valloc);
 void valloc_free(valloc_t * valloc);
 
-void valloc_fork(valloc_t * dst, valloc_t * src);
-
-void * valloc_alloc(valloc_t * valloc, uint64_t size);
-void * valloc_reserve(valloc_t * valloc, void * vaddr, uint64_t size);
-bool valloc_release(valloc_t * valloc, void * vaddr);
+void * valloc_locate(valloc_t * valloc, size_t size);
+void * valloc_alloc(valloc_t * valloc);
+void * valloc_reserve(valloc_t * valloc, void * vaddr);
+int valloc_reserve_range(valloc_t * valloc, void * vaddr, size_t size);
+void valloc_release(valloc_t * valloc, void * vaddr);
