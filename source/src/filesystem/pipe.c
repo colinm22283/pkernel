@@ -3,6 +3,10 @@
 #include <filesystem/pipe.h>
 #include <filesystem/directory_entry.h>
 
+#include <scheduler/scheduler.h>
+
+#include <debug/printf.h>
+
 #include <util/heap/heap.h>
 
 static inline bool pipe_push(pipe_t * pipe, char c) {
@@ -11,6 +15,8 @@ static inline bool pipe_push(pipe_t * pipe, char c) {
     pipe->buffer[(pipe->start + pipe->size) % PIPE_BUFFER_SIZE] = c;
 
     pipe->size++;
+
+    event_invoke(pipe->read_ready);
 
     return true;
 }
@@ -32,10 +38,14 @@ pipe_t * pipe_init(void) {
     pipe->size   = 0;
     pipe->buffer = heap_alloc_debug(PIPE_BUFFER_SIZE, "pipe buffer");
 
+    pipe->read_ready = event_init();
+
     return pipe;
 }
 
 int pipe_free(pipe_t * pipe) {
+    event_free(pipe->read_ready);
+
     heap_free(pipe->buffer);
     heap_free(pipe);
 
@@ -46,9 +56,14 @@ int pipe_read(fs_directory_entry_t * dirent, char * data, fs_size_t size, fs_siz
     pipe_t * pipe = dirent->pipe;
 
     for (fs_size_t i = 0; i < size; i++) {
-        if (!pipe_pop(pipe, &data[i])) {
-            *read = i;
-            return 0;
+        while (!pipe_pop(pipe, &data[i])) {
+            if (i == 0) {
+                scheduler_await(pipe->read_ready);
+            }
+            else {
+                *read = i;
+                return 0;
+            }
         }
     }
 

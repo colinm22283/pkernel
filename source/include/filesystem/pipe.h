@@ -2,6 +2,8 @@
 
 #include <filesystem/types.h>
 
+#include <scheduler/event.h>
+
 #define PIPE_BUFFER_SIZE (1024)
 
 typedef struct {
@@ -9,6 +11,8 @@ typedef struct {
 
     uint64_t start, size;
     char * buffer;
+
+    event_t * read_ready;
 } pipe_t;
 
 pipe_t * pipe_init(void);

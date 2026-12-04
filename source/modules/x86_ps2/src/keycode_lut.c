@@ -5,6 +5,7 @@
 uint16_t keycode_lut[512] = {
     [0x15] = KEY_Q,
     [0x1A] = KEY_Z,
+    [0x1B] = KEY_S,
     [0x1C] = KEY_A,
     [0x1D] = KEY_W,
     [0x21] = KEY_C,
