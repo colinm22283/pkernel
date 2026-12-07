@@ -12,8 +12,10 @@ void scheduler_init_sysfs(void);
 
 void scheduler_queue(thread_t * thread);
 
-int scheduler_await(event_t * event);
-int scheduler_await_interruptable(event_t * event);
+int _scheduler_await(event_t * event);
+int __scheduler_await_interruptable(event_t * event);
+#define scheduler_await(_event) do { _scheduler_await((_event)); asm volatile ("" ::: "memory"); } while (0)
+#define scheduler_await_interruptable(_event) do { _scheduler_await_interruptable((_event)); asm volatile ("" ::: "memory"); } while (0)
 
 void scheduler_load_tsr(task_state_record_t * tsr);
 

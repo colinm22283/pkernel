@@ -1,5 +1,7 @@
 #include <scheduler/scheduler.h>
 
+#include <pman/pman.h>
+
 #include <pman/types.h>
 
 #include <syscall/handlers/map.h>
@@ -12,18 +14,23 @@ void * syscall_map(fd_t fd, void * map_address, uint64_t size, uint64_t offset, 
     pman_context_t * context = current_process->paging_context;
 
     if (options & MAP_ANON) {
-        // TODO
-        /* pman_protection_flags_t prot = 0; */
-        /* if (options & MAP_WRITE) prot |= PMAN_WRITE; */
-        /* if (options & MAP_EXECUTE) prot |= PMAN_EXECUTE; */
+        pman_protection_flags_t prot = 0;
+        if (options & MAP_WRITE) prot |= PMAN_WRITE;
+        if (options & MAP_EXECUTE) prot |= PMAN_EXECUTE;
 
-        /* pman_mapping_t * kernel_mapping = pman_context_add_alloc(pman_kernel_context(), PMAN_WRITE, NULL, size); */
-        /* pman_mapping_t * user_mapping = pman_context_add_shared(context, prot, kernel_mapping, map_address); */
-        /* pman_context_unmap(kernel_mapping); */
+        pman_range_t * range = pman_add_anon_map(
+            context,
+            map_address,
+            size,
+            0,
+            prot
+        );
 
-        /* return user_mapping->vaddr; */
+        void * vaddr = range->vaddr;
 
-        return NULL;
+        pman_range_free(range);
+
+        return vaddr;
     }
     else {
         fs_file_t * file = file_table_get(&current_process->file_table, fd);

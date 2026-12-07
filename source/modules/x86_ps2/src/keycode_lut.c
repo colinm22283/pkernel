@@ -3,6 +3,7 @@
 #include <keycode_lut.h>
 
 uint16_t keycode_lut[512] = {
+    [0x12] = KEY_LEFTSHIFT,
     [0x15] = KEY_Q,
     [0x1A] = KEY_Z,
     [0x1B] = KEY_S,
@@ -24,12 +25,14 @@ uint16_t keycode_lut[512] = {
     [0x3A] = KEY_M,
     [0x3B] = KEY_J,
     [0x3C] = KEY_U,
+    [0x3D] = KEY_7,
     [0x42] = KEY_K,
     [0x43] = KEY_I,
     [0x44] = KEY_O,
     [0x49] = KEY_DOT,
     [0x4B] = KEY_L,
     [0x4D] = KEY_P,
+    [0x59] = KEY_RIGHTSHIFT,
     [0x5A] = KEY_ENTER,
     [0x66] = KEY_BACKSPACE,
 };

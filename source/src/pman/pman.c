@@ -382,7 +382,12 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
 
     process_t * current_process = scheduler_current_process();
 
-    if ((intptr_t) fault_vaddr < 0x10000) {
+    pman_context_t * context = current_process->paging_context;
+
+    pman_mapping_t * mapping = pman_get_mapping(context, fault_vaddr);
+
+    if (mapping == NULL) {
+        /* panic0("User attempted to access unmapped page"); */
         printf(
             "Page fault caught for access to %p while executing at %p from process %i\n",
             (void *) fault_vaddr,
@@ -390,39 +395,34 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
             current_process->id
         );
 
-        printf("%i\n", current_process->argc);
-        printf("%p\n", current_process->argv[0]);
-    }
+        char buf[256];
+        process_strncpy_from_user(current_process, buf, current_process->argv[0], 255);
 
-    pman_context_t * context = current_process->paging_context;
+        printf("Process name: \"%s\"\n", buf);
 
-    pman_mapping_t * mapping = pman_get_mapping(context, fault_vaddr);
-
-    if (mapping == NULL) {
-        /* panic0("User attempted to access unmapped page"); */
-        printf("Killing a process for accessing %p\n", fault_vaddr);
         process_kill(current_process);
-    }
-
-    if (!mapping->active) {
-        /* kprintf("MAPPING: %p", mapping); */
-        /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
-        /* for (int i = 0; i < 10; i++) { */
-            /* kprintf("  BYTE: %H", ((unsigned char *) mapping->source->mapping.vaddr)[i + 0x100]); */
-        /* } */
-
-        pman_mapping_map_in(mapping);
-
-        /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
     }
     else {
-        process_kill(current_process);
-        /* panic3( */
-            /* "Page fault on active mapping????", */
-            /* "user", (uint64_t) error_code->user, */
-            /* "vaddr", (uint64_t) fault_vaddr, */
-            /* "rip", (uint64_t) tsr->rip */
-        /* ); */
+        if (!mapping->active) {
+            /* kprintf("MAPPING: %p", mapping); */
+            /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
+            /* for (int i = 0; i < 10; i++) { */
+                /* kprintf("  BYTE: %H", ((unsigned char *) mapping->source->mapping.vaddr)[i + 0x100]); */
+            /* } */
+
+            pman_mapping_map_in(mapping);
+
+            /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
+        }
+        else {
+            process_kill(current_process);
+            /* panic3( */
+                /* "Page fault on active mapping????", */
+                /* "user", (uint64_t) error_code->user, */
+                /* "vaddr", (uint64_t) fault_vaddr, */
+                /* "rip", (uint64_t) tsr->rip */
+            /* ); */
+        }
     }
 }
 

@@ -129,7 +129,7 @@ void scheduler_queue(thread_t * thread) {
     kprintf("proc_count %i", proc_count);
 }
 
-int scheduler_await(event_t * event) {
+int _scheduler_await(event_t * event) {
     if (!event->has_signal) {
         scheduler_core_t * current_core = scheduler_current_core();
         thread_t * thread = current_core->current_thread;
@@ -165,7 +165,7 @@ int scheduler_await(event_t * event) {
     }
 }
 
-int scheduler_await_interruptable(event_t * event) {
+int _scheduler_await_interruptable(event_t * event) {
     if (!event->has_signal) {
         scheduler_core_t * current_core = scheduler_current_core();
         thread_t * thread = current_core->current_thread;

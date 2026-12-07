@@ -118,6 +118,12 @@ int unix_socket_accept(unix_socket_t * socket, unix_socket_t ** _new_socket) {
     return 0;
 }
 
+typedef struct __PACKED {
+    uint16_t window_id;
+    uint8_t command;
+    uint32_t size;
+} pkw_cmd_header_t;
+
 int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_size_t * read) {
     if (socket->paired_socket == NULL) {
         return ERROR_NO_ADDR;
@@ -126,6 +132,10 @@ int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_siz
     while (socket->incoming_head.next == &socket->incoming_tail) scheduler_await(socket->data_ready);
 
     unix_packet_t * packet = socket->incoming_head.next;
+
+    pkw_cmd_header_t * header = (pkw_cmd_header_t *) packet->data;
+
+    kprintf("Reading %i from %p, size = %i, pkwsize = %i", (int) size, socket, packet->size, header->size);
 
     if (packet->size - packet->pos > size) {
         memcpy(data, packet->data + packet->pos, size);
@@ -165,7 +175,7 @@ int unix_socket_write(unix_socket_t * socket, const char * data, fs_size_t size,
         return -ENOTCONN;
     }
 
-    kprintf("Writing %i", (int) size);
+    kprintf("Writing %i to %p", (int) size, socket->paired_socket);
 
     unix_packet_t * packet = heap_alloc_debug(sizeof(unix_packet_t), "unix_socket packet");
 
