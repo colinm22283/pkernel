@@ -109,7 +109,22 @@ void fs_directory_entry_release(fs_directory_entry_t * directory_entry) {
             fs_directory_entry_release(directory_entry->parent);
         }
 
-        fs_node_release(directory_entry);
+        if (directory_entry->node != NULL) {
+            fs_node_release(directory_entry);
+        }
+        else {
+            switch (directory_entry->type) {
+                case FS_PIPE: {
+                    pipe_free(directory_entry->pipe);
+                } break;
+
+                case FS_SOCKET: {
+                    socket_free(directory_entry->socket);
+                } break;
+
+                default: break;
+            }
+        }
 
         {
             fs_directory_entry_node_t * node = directory_entry->head.next;

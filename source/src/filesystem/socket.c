@@ -25,6 +25,12 @@ socket_t * socket_init(socket_domain_t domain, socket_type_t type, uint64_t prot
 }
 
 void socket_free(socket_t * socket) {
+    switch (socket->domain) {
+        case SOCKET_UNIX: {
+            unix_socket_free(socket->unix.socket);
+        } break;
+    }
+    
     heap_free(socket);
 }
 

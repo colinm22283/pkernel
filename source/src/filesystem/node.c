@@ -17,13 +17,15 @@ void fs_node_add_reference(fs_node_t * node) {
 }
 
 void fs_node_release(fs_directory_entry_t * dirent) {
-    dirent->node->references--;
+    if (dirent->node != NULL) {
+        dirent->node->references--;
 
-    if (dirent->node->references == 0) {
-        if (dirent->node->delete) {
-            dirent->superblock->superblock_ops->delete(dirent);
+        if (dirent->node->references == 0) {
+            if (dirent->node->delete) {
+                dirent->superblock->superblock_ops->delete(dirent);
+            }
+
+            dirent->superblock->superblock_ops->free_node(dirent->superblock, dirent->node);
         }
-
-        dirent->superblock->superblock_ops->free_node(dirent->superblock, dirent->node);
     }
 }

@@ -162,11 +162,18 @@ void thread_run(thread_t * thread) {
 }
 
 void thread_kill(thread_t * thread) {
-    if (thread->state != TS_RUNNING) {
-        scheduler_queue(thread);
-    }
-
     thread->state = TS_DEAD;
+
+    scheduler_queue(thread);
+
+    /* if (thread->twin_thread != NULL) { */
+        /* thread->twin_thread->state = TS_DEAD; */
+
+        /* scheduler_queue(thread->twin_thread); */
+
+        /* thread->twin_thread->twin_thread = NULL; */
+        /* thread->twin_thread = NULL; */
+    /* } */
 }
 
 void thread_load_pc(thread_t * thread, void * pc) {

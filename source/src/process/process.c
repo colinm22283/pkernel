@@ -101,6 +101,8 @@ void process_free(process_t * process) {
         event_invoke(parent->child_finished);
     }
 
+    file_table_free(&process->file_table);
+
     for (size_t i = 0; i < process->thread_count; i++) {
         process->threads[i]->process = NULL;
 
@@ -110,8 +112,6 @@ void process_free(process_t * process) {
     signal_table_free(&process->signal_table);
 
     event_free(process->child_finished);
-
-    file_table_free(&process->file_table);
 
     if (process->argc != 0) heap_free(process->argv);
 

@@ -8,6 +8,8 @@
 
 #include <util/heap/heap.h>
 
+#include <debug/printf.h>
+
 int64_t syscall_read(fd_t fd, char * _buffer, uint64_t size) {
     process_t * current_process = scheduler_current_process();
 

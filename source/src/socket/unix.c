@@ -47,6 +47,33 @@ unix_socket_t * unix_socket_init(void) {
 void unix_socket_free(unix_socket_t * socket) { // TODO
     kprintf("unix_socket_free()");
 
+    if (socket->paired_socket != NULL) {
+        socket->paired_socket->paired_socket = NULL;
+    }
+
+    {
+        unix_socket_listen_req_t * node = socket->listen_queue_head.next;
+        while (node != &socket->listen_queue_tail) {
+            unix_socket_listen_req_t * next = node->next;
+
+            heap_free(node);
+
+            node = next;
+        }
+    }
+
+    {
+        unix_packet_t * node = socket->incoming_head.next;
+        while (node != &socket->incoming_tail) {
+            unix_packet_t * next = node->next;
+
+            heap_free(node->data);
+            heap_free(node);
+
+            node = next;
+        }
+    }
+
     heap_free(socket);
 }
 
@@ -118,12 +145,6 @@ int unix_socket_accept(unix_socket_t * socket, unix_socket_t ** _new_socket) {
     return 0;
 }
 
-typedef struct __PACKED {
-    uint16_t window_id;
-    uint8_t command;
-    uint32_t size;
-} pkw_cmd_header_t;
-
 int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_size_t * read) {
     if (socket->paired_socket == NULL) {
         return ERROR_NO_ADDR;
@@ -133,9 +154,7 @@ int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_siz
 
     unix_packet_t * packet = socket->incoming_head.next;
 
-    pkw_cmd_header_t * header = (pkw_cmd_header_t *) packet->data;
-
-    kprintf("Reading %i from %p, size = %i, pkwsize = %i", (int) size, socket, packet->size, header->size);
+    kprintf("Reading %i from %p, size = %i", (int) size, socket, packet->size);
 
     if (packet->size - packet->pos > size) {
         memcpy(data, packet->data + packet->pos, size);
