@@ -24,6 +24,8 @@
 #include <sys/interrupt/interrupt_code.h>
 #include <sys/exceptions/page_fault_error_code.h>
 
+#include <shared/fileno.h>
+
 pman_context_t kernel_context;
 
 void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr, void * _error_code);
@@ -400,6 +402,13 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
 
         printf("Process name: \"%s\"\n", buf);
 
+        fs_file_t * user_stdout = file_table_get(&current_process->file_table, STDOUT_FILENO);
+
+        // TODO: this should be printed by the user in SIGSEGV
+        const char * message = "PAGE FAULT: KILLING PROCESS\n";
+
+        file_write(user_stdout, message, strlen(message));
+
         process_kill(current_process);
     }
     else {
@@ -415,13 +424,12 @@ void pman_page_fault_handler(interrupt_code_t channel, task_state_record_t * tsr
             /* kprintf("PADDR: %p", mapping->source->palloc.paddrs[0]); */
         }
         else {
-            process_kill(current_process);
-            /* panic3( */
-                /* "Page fault on active mapping????", */
-                /* "user", (uint64_t) error_code->user, */
-                /* "vaddr", (uint64_t) fault_vaddr, */
-                /* "rip", (uint64_t) tsr->rip */
-            /* ); */
+            panic3(
+                "Page fault on active mapping????",
+                "user", (uint64_t) error_code->user,
+                "vaddr", (uint64_t) fault_vaddr,
+                "rip", (uint64_t) tsr->rip
+            );
         }
     }
 }
