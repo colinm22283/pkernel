@@ -77,6 +77,11 @@ int pman_mapping_prepare_write(pman_mapping_t * mapping) {
     
     if (new_source == NULL) return -EFAULT;
 
+    if (new_source != mapping->source && mapping->active) {
+        paging_unmap(mapping->context->tlt, &mapping->mapping);
+        mapping->active = false;
+    }
+
     mapping->source = new_source;
 
     return 0;

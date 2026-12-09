@@ -6,6 +6,8 @@
 
 typedef struct {
     thread_t * current_thread;
+
+    void * stack_vaddr;
 } scheduler_core_t;
 
 extern size_t core_count;

@@ -145,6 +145,7 @@ pman_range_t * pman_add_anon_map(
             flags,
             prot
         );
+        pman_source_sub_ref(sources[i]);
 
         current_vaddr++;
     }
@@ -185,6 +186,7 @@ pman_range_t * pman_add_anon_map_paddr(
         if (flags & PMAN_ANCHOR) sources[i] = pman_source_init_anon_kernel(current_paddr);
         else sources[i] = pman_source_init_anon();
         mappings[i] = pman_mapping_init(context, sources[i], current_vaddr, flags, prot);
+        pman_source_sub_ref(sources[i]);
 
         current_paddr += PAGE_SIZE;
         current_vaddr++;
@@ -220,6 +222,7 @@ pman_range_t * pman_add_anon_map_sources(
 
     for (size_t i = 0; i < source_count; i++) {
         mappings[i] = pman_mapping_init(context, sources[i], current_vaddr, flags, prot);
+        pman_source_sub_ref(sources[i]);
 
         current_vaddr++;
     }
@@ -246,8 +249,6 @@ pman_range_t * pman_copy_range(
     pman_range_t * new_range = heap_alloc_debug(sizeof(pman_range_t), "copy_range range");
 
     for (size_t i = 0; i < range->size; i++) {
-        pman_source_add_ref(range->mappings[i]->source);
-
         pman_mapping_t * new_mapping = pman_mapping_init(
             context,
             range->mappings[i]->source,
@@ -309,7 +310,11 @@ pman_range_t * pman_get_range(
         rounded_vaddr += PAGE_SIZE;
     }
 
-    if (mapping_count == 0) return NULL;
+    if (mapping_count == 0) {
+        heap_free(mappings);
+
+        return NULL;
+    }
 
     pman_range_t * range = heap_alloc_debug(sizeof(pman_range_t), "pman_get_range range");
 

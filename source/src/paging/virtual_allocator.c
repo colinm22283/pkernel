@@ -169,6 +169,17 @@ void valloc_release(valloc_t * valloc, void * _vaddr) {
 
             node->page_booked[book_index / 64] &= ~(1UL << (book_index % 64));
 
+            for (int i = 0; i < VALLOC_REGION_SIZE / 64; i++) {
+                if (node->page_booked[i] != 0) {
+                    return;
+                }
+            }
+
+            node->next->prev = node->prev;
+            node->prev->next = node->next;
+            
+            heap_free(node);
+
             return;
         }
     }

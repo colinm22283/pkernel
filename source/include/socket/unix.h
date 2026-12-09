@@ -34,6 +34,8 @@ typedef struct unix_socket_s {
 
     unix_packet_t incoming_head, incoming_tail;
 
+    bool connreset;
+
     struct unix_socket_s * paired_socket;
 } unix_socket_t;
 

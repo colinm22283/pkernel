@@ -33,6 +33,7 @@ static inline pman_source_t * pman_source_init(void) {
 static inline void pman_source_free(pman_source_t * source) {
     if (source->mapped) {
         paging_unmap(pman_kernel_context()->tlt, &source->mapping);
+        valloc_release(&pman_kernel_context()->valloc, source->mapping.vaddr);
     }
 
     if (!source->evicted) {
@@ -134,6 +135,8 @@ pman_source_t * pman_source_prepare_write(pman_source_t * source) {
 
                 memcpy(dst, src, PAGE_SIZE);
 
+                pman_source_sub_ref(source);
+
                 return new_source;
             }
             else {
@@ -148,6 +151,8 @@ pman_source_t * pman_source_prepare_write(pman_source_t * source) {
 
                 new_source->file = source->file;
                 new_source->file_offset = source->file_offset;
+
+                pman_source_sub_ref(source);
 
                 return new_source;
             }

@@ -212,6 +212,7 @@ long process_copy_to_user(process_t * process, void * dst, const void * src, lon
 
     for (long i = 0; i < size; i++) {
         if (kvaddr == NULL) {
+            pman_range_free(range);
             return i;
         }
 
@@ -224,6 +225,8 @@ long process_copy_to_user(process_t * process, void * dst, const void * src, lon
             offset = 0;
         }
     }
+
+    pman_range_free(range);
 
     return size;
 }
@@ -275,6 +278,8 @@ void process_push_args(process_t * process, const char ** argv, uint64_t argc) {
             process_copy_to_user(process, &user_vaddr[pos], argv[i], len + 1);
             pos += len + 1;
         }
+
+        pman_range_free(arg_range);
     }
 
     push_main_args(process, &process->threads[0]->tsr, process->argc, process->argv);

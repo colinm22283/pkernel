@@ -36,6 +36,8 @@ int file_clone(fs_file_t * dst, fs_file_t * src) {
     dst->options = src->options;
     dst->offset = src->offset;
 
+    dst->references = 1;
+
     fs_directory_entry_add_reference(dst->dirent);
 
     if (dst->dirent->type == FS_DIRECTORY) {

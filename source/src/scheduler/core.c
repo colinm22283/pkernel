@@ -1,5 +1,9 @@
 #include <scheduler/core.h>
 
+#include <pman/pman.h>
+
+#include <config/scheduler.h>
+
 #include <util/heap/heap.h>
 
 #include <sys/threading/hardware_concurrency.h>
@@ -14,6 +18,16 @@ void scheduler_cores_init(void) {
 
     for (size_t i = 0; i < core_count; i++) {
         cores[i].current_thread = NULL;
+
+        pman_range_t * stack_range = pman_add_anon_map(
+            pman_kernel_context(),
+            NULL,
+            SCHEDULER_STACK_SIZE,
+            PMAN_ANCHOR,
+            PMAN_WRITE
+        );
+        cores[i].stack_vaddr = stack_range->vaddr;
+        pman_range_free(stack_range);
     }
 }
 

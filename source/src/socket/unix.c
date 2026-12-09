@@ -41,6 +41,8 @@ unix_socket_t * unix_socket_init(void) {
 
     socket->paired_socket = NULL;
 
+    socket->connreset = false;
+
     return socket;
 }
 
@@ -49,6 +51,9 @@ void unix_socket_free(unix_socket_t * socket) { // TODO
 
     if (socket->paired_socket != NULL) {
         socket->paired_socket->paired_socket = NULL;
+        socket->paired_socket->connreset = true;
+
+        event_invoke(socket->paired_socket->data_ready);
     }
 
     {
@@ -140,6 +145,8 @@ int unix_socket_accept(unix_socket_t * socket, unix_socket_t ** _new_socket) {
 
     *_new_socket = new_socket;
 
+    req->requester->connreset = false;
+
     event_invoke(socket->listener_accepted);
 
     return 0;
@@ -147,10 +154,18 @@ int unix_socket_accept(unix_socket_t * socket, unix_socket_t ** _new_socket) {
 
 int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_size_t * read) {
     if (socket->paired_socket == NULL) {
-        return ERROR_NO_ADDR;
+        return -ENOTCONN;
+    }
+
+    if (socket->connreset) {
+        return -ECONNRESET;
     }
 
     while (socket->incoming_head.next == &socket->incoming_tail) scheduler_await(socket->data_ready);
+
+    if (socket->connreset) {
+        return -ECONNRESET;
+    }
 
     unix_packet_t * packet = socket->incoming_head.next;
 

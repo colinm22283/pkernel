@@ -148,6 +148,14 @@ void thread_free(thread_t * thread) {
         waiter_free(thread->waiter);
     }
 
+    if (thread->level == TL_KERNEL) {
+        pman_range_unmap(pman_get_range(
+            pman_kernel_context(),
+            thread->stack_vaddr,
+            thread->stack_size
+        ));
+    }
+
     heap_free(thread);
 }
 
