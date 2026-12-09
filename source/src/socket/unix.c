@@ -153,17 +153,21 @@ int unix_socket_accept(unix_socket_t * socket, unix_socket_t ** _new_socket) {
 }
 
 int unix_socket_read(unix_socket_t * socket, char * data, fs_size_t size, fs_size_t * read) {
+    if (socket->connreset) {
+        kprintf("unix_socket_read(): returning ECONNRESET");
+        return -ECONNRESET;
+    }
+
     if (socket->paired_socket == NULL) {
         return -ENOTCONN;
     }
 
-    if (socket->connreset) {
-        return -ECONNRESET;
-    }
-
+    kprintf("Enter");
     while (socket->incoming_head.next == &socket->incoming_tail) scheduler_await(socket->data_ready);
+    kprintf("Return");
 
     if (socket->connreset) {
+        kprintf("unix_socket_read(): returning ECONNRESET");
         return -ECONNRESET;
     }
 

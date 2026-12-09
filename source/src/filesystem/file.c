@@ -59,15 +59,17 @@ int64_t file_read(fs_file_t * file, char * buffer, uint64_t size) {
     uint64_t amount_read;
 
     if (file->dirent->type == FS_PIPE) {
-        pipe_read(file->dirent, buffer, size, 0, &amount_read);
+        int result = pipe_read(file->dirent, buffer, size, 0, &amount_read);
 
-        return (int64_t) amount_read;
+        if (result < 0) return result;
+        else return (int64_t) amount_read;
     }
 
     if (file->dirent->type == FS_SOCKET) {
-        socket_read(file->dirent->socket, buffer, size, &amount_read);
+        int result = socket_read(file->dirent->socket, buffer, size, &amount_read);
 
-        return (int64_t) amount_read;
+        if (result < 0) return result;
+        else return (int64_t) amount_read;
     }
 
     int result = file->dirent->superblock->superblock_ops->read(file->dirent, buffer, size, file->offset, &amount_read);
