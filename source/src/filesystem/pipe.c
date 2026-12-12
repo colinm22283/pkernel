@@ -56,6 +56,10 @@ int pipe_free(pipe_t * pipe) {
     return 0;
 }
 
+void pipe_deref(pipe_t * pipe) {
+    event_invoke(pipe->read_ready);
+}
+
 int pipe_read(fs_directory_entry_t * dirent, char * data, fs_size_t size, fs_size_t offset, fs_size_t * read) {
     pipe_t * pipe = dirent->pipe;
 

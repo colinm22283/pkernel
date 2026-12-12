@@ -155,7 +155,7 @@ bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
 
     kprintf("Initializing RX ring");
     for (int i = 0; i < E1000_NUM_RX_DESC; i++) {
-        e1000->rx_descs[i].addr = ;
+        /* e1000->rx_descs[i].addr = ; */
     }
 
     return true;

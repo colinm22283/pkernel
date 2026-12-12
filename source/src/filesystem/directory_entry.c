@@ -102,13 +102,20 @@ void fs_directory_entry_release(fs_directory_entry_t * directory_entry) {
 
     directory_entry->references--;
 
-    if (directory_entry->references != 0) {
-        if (directory_entry->type == FS_PIPE) {
-            /* printf("yep %i\n", (int) directory_entry->references); */
-            event_invoke(directory_entry->pipe->read_ready);
-        }
+    if (directory_entry->type == FS_PIPE) {
+        /* printf("yep %i\n", (int) directory_entry->references); */
+        event_invoke(directory_entry->pipe->read_ready);
     }
-    else {
+
+    switch (directory_entry->type) {
+        case FS_PIPE: {
+            pipe_deref(directory_entry->pipe);
+        } break;
+
+        default: break;
+    }
+
+    if (directory_entry->references == 0) {
         if (directory_entry->parent != NULL) {
             directory_entry->parent_node->dirent = NULL;
 
