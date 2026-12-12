@@ -28,6 +28,8 @@ static inline bool pipe_pop(pipe_t * pipe, char * c) {
     pipe->start++;
     pipe->size--;
 
+    event_invoke(pipe->write_ready);
+
     return true;
 }
 
@@ -39,12 +41,14 @@ pipe_t * pipe_init(void) {
     pipe->buffer = heap_alloc_debug(PIPE_BUFFER_SIZE, "pipe buffer");
 
     pipe->read_ready = event_init();
+    pipe->write_ready = event_init();
 
     return pipe;
 }
 
 int pipe_free(pipe_t * pipe) {
     event_free(pipe->read_ready);
+    event_free(pipe->write_ready);
 
     heap_free(pipe->buffer);
     heap_free(pipe);
@@ -55,10 +59,20 @@ int pipe_free(pipe_t * pipe) {
 int pipe_read(fs_directory_entry_t * dirent, char * data, fs_size_t size, fs_size_t offset, fs_size_t * read) {
     pipe_t * pipe = dirent->pipe;
 
+    if (dirent->references == 1) {
+        *read = 0;
+        return 0;
+    }
+
     for (fs_size_t i = 0; i < size; i++) {
         while (!pipe_pop(pipe, &data[i])) {
             if (i == 0) {
                 scheduler_await(pipe->read_ready);
+
+                if (dirent->references == 1) {
+                    *read = 0;
+                    return 0;
+                }
             }
             else {
                 *read = i;
@@ -75,9 +89,8 @@ int pipe_write(fs_directory_entry_t * dirent, const char * data, fs_size_t size,
     pipe_t * pipe = dirent->pipe;
 
     for (fs_size_t i = 0; i < size; i++) {
-        if (!pipe_push(pipe, data[i])) {
-            *wrote = i;
-            return 0;
+        while (!pipe_push(pipe, data[i])) {
+            scheduler_await(pipe->write_ready);
         }
     }
 

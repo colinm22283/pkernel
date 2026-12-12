@@ -11,6 +11,8 @@ STATIC_MODULES+=x86_ps2
 STATIC_MODULES+=disc_pio
 STATIC_MODULES+=pkfs
 
+STATIC_MODULES+=e1000
+
 # STATIC_MODULES+=keyboard_pio
 # STATIC_MODULES+=vga_terminal
 

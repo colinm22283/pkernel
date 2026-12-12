@@ -13,6 +13,7 @@ typedef struct {
     char * buffer;
 
     event_t * read_ready;
+    event_t * write_ready;
 } pipe_t;
 
 pipe_t * pipe_init(void);

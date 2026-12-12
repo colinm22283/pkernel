@@ -26,16 +26,18 @@ static inline void add_pci_device(pci_address_t address) {
     uint16_t class_pair = pci_get_class_pair(address);
 
     // TODO
-    pci_device->device_id       = 0;
-    pci_device->vendor_id       = 0;
+    pci_device->device_id       = pci_get_device_id(address);
+    pci_device->vendor_id       = pci_get_vendor_id(address);
     pci_device->class           = (class_pair >> 8) & 0xFF;
     pci_device->subclass        = (class_pair >> 0) & 0xFF;
     pci_device->prog_if         = 0;
     pci_device->rev_id          = 0;
     pci_device->bist_id         = 0;
-    pci_device->header_type     = 0;
+    pci_device->header_type     = pci_get_header_type(address);
     pci_device->latency         = 0;
     pci_device->cache_line_size = 0;
+
+    for (int i = 0; i < 6; i++) pci_device->bar[i] = pci_read_bar(pci_device->address, i);
 
     pci_device_count++;
     pci_devices = heap_realloc(pci_devices, (pci_device_count + 1) * sizeof(pci_device_t));
@@ -87,7 +89,6 @@ __MOD_EXPORT void pci_unwatch(pci_watcher_t * watcher) {
 }
 
 int init(void) {
-    kprintf("test");
     pci_device_count = 0;
     pci_devices = heap_alloc_debug(sizeof(pci_device_t), "x86_pci pci_devices");
 

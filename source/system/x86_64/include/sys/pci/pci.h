@@ -54,6 +54,16 @@ static inline uint16_t pci_read_byte(pci_address_t pci, uint8_t offset) {
     return (uint16_t) ((inl(0xCFC) >> ((offset & 2) * 8)) & 0xFF);
 }
 
+static inline void pci_write_word(pci_address_t pci, uint8_t offset, uint16_t value) {
+    uint32_t lbus  = (uint32_t) pci.bus;
+    uint32_t lslot = (uint32_t) pci.slot;
+    uint32_t lfunc = (uint32_t) pci.func;
+
+    uint32_t address = (uint32_t)((lbus << 16) | (lslot << 11) | (lfunc << 8) | (offset & 0xFC) | ((uint32_t) 0x80000000));
+    outl(0xCF8, address);
+    outw(0xCFC, value);
+}
+
 static inline bool pci_exists(pci_address_t pci) {
     if (pci_read_word(pci, 0) == 0xFFFF) return false;
     else return true;
@@ -71,3 +81,16 @@ static inline bool pci_is_multifunction(pci_address_t pci) {
 static inline uint32_t pci_read_bar(pci_address_t pci, uint8_t bar) {
     return pci_read_long(pci, 0x10 + 4 * bar);
 }
+
+static inline uint16_t pci_get_vendor_id(pci_address_t pci) {
+    return pci_read_word(pci, 0);
+}
+
+static inline uint16_t pci_get_device_id(pci_address_t pci) {
+    return pci_read_word(pci, 2);
+}
+
+static inline uint8_t pci_get_header_type(pci_address_t pci) {
+    return pci_read_byte(pci, 14);
+}
+

@@ -11,8 +11,8 @@ typedef struct {
 
     pci_address_t address;
 
-    uint8_t device_id;
-    uint8_t vendor_id;
+    uint16_t device_id;
+    uint16_t vendor_id;
 
     uint8_t class;
     uint8_t subclass;
@@ -27,6 +27,8 @@ typedef struct {
 
     uint8_t latency;
     uint8_t cache_line_size;
+
+    uint32_t bar[6];
 } pci_device_t;
 
 typedef enum {
