@@ -82,8 +82,8 @@
 
     movq %rsp, %rdi
 
-    mov  $0x20, %al
-    outb %al, $0x20
+    # mov  $0x20, %al
+    # outb %al, $0x20
 
     cld
     call \handler
@@ -113,9 +113,9 @@
 
     movq %rsp, %rdi
 
-    mov  $0x20, %al
-    outb %al, $0x20
-    outb %al, $0xA0
+    # mov  $0x20, %al
+    # outb %al, $0x20
+    # outb %al, $0xA0
 
     cld
     call \handler
@@ -151,4 +151,7 @@ PIC1_INTERRUPT pic1_com1_handler_entry, pic1_com1_handler
 PIC1_INTERRUPT pic1_timer_handler_entry, pic1_timer_handler
 
 PIC2_INTERRUPT null_pic2_handler_entry, null_handler
+PIC2_INTERRUPT pic2_periph0_handler_entry, pic2_periph0_handler
+PIC2_INTERRUPT pic2_periph1_handler_entry, pic2_periph1_handler
+PIC2_INTERRUPT pic2_periph2_handler_entry, pic2_periph2_handler
 PIC2_INTERRUPT pic2_mouse_handler_entry, pic2_mouse_handler

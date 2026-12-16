@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stddef.h>
 
 #include <pci/pci.h>
 
@@ -10,7 +11,9 @@
 #define REG_STATUS      0x0008
 #define REG_EEPROM      0x0014
 #define REG_CTRL_EXT    0x0018
+#define REG_ICR         0x00C0
 #define REG_IMASK       0x00D0
+
 #define REG_RCTRL       0x0100
 #define REG_RXDESCLO    0x2800
 #define REG_RXDESCHI    0x2804
@@ -25,6 +28,9 @@
 #define REG_TXDESCHEAD  0x3810
 #define REG_TXDESCTAIL  0x3818
 
+#define REG_MTA         0x5200
+#define REG_RAL         0x5400
+#define REG_RAH         0x5404
 
 #define REG_RDTR         0x2820 // RX Delay Timer Register
 #define REG_RXDCTL       0x2828 // RX Descriptor Control
@@ -126,9 +132,12 @@ typedef struct {
     uint16_t rx_cur;
     uint16_t tx_cur;
 
-    e1000_rx_desc_t rx_descs[E1000_NUM_RX_DESC];
-    e1000_tx_desc_t tx_descs[E1000_NUM_TX_DESC];
+    e1000_rx_desc_t * rx_descs;
+    e1000_tx_desc_t * tx_descs;
 } e1000_t;
+
+extern size_t device_count;
+extern e1000_t * devices;
 
 bool e1000_init(e1000_t * e1000, pci_device_t * pci_device);
 

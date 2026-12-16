@@ -2,6 +2,8 @@
 
 #include <e1000.h>
 
+#include <interrupt/interrupt_registry.h>
+
 #include <pci/pci_utils.h>
 
 #include <pman/pman.h>
@@ -9,11 +11,14 @@
 #include <sys/asm/out.h>
 #include <sys/asm/in.h>
 
+#include <sys/interrupt/interrupt_code.h>
+#include <sys/pic/pic.h>
+
 #include <mod_defs.h>
 
 void e1000_write_command(e1000_t * e1000, uint16_t address, uint32_t value) {
     if (!e1000->io_bar) {
-        *(uint32_t *) (e1000->mem_base + address) = value;
+        *(volatile uint32_t *) (e1000->mem_base + address) = value;
     }
     else {
         outl(e1000->io_base, address);
@@ -23,7 +28,7 @@ void e1000_write_command(e1000_t * e1000, uint16_t address, uint32_t value) {
 
 uint32_t e1000_read_command(e1000_t * e1000, uint16_t address) {
     if (!e1000->io_bar) {
-        return *(uint32_t *) (e1000->mem_base + address);
+        return *(volatile uint32_t *) (e1000->mem_base + address);
     }
     else {
         outl(e1000->io_base, address);
@@ -96,6 +101,80 @@ bool read_mac_address(e1000_t * e1000) {
     return true;
 }
 
+void e1000_alloc_rx_descs(e1000_t * e1000, pci_device_t * pci_device) {
+    pman_range_t * rx_range = pman_add_anon_map(
+        pman_kernel_context(),
+        NULL,
+        E1000_NUM_RX_DESC * sizeof(e1000_rx_desc_t),
+        PMAN_ANCHOR,
+        PMAN_WRITE
+    );
+
+    e1000->rx_descs = rx_range->vaddr;
+
+    size_t rx_paddr = rx_range->mappings[0]->source->palloc.paddrs[0];
+
+    for (int i = 0; i < E1000_NUM_RX_DESC; i++) {
+        pman_range_t * range = pman_add_anon_map(
+            pman_kernel_context(),
+            NULL,
+            2048,
+            PMAN_ANCHOR,
+            PMAN_WRITE
+        );
+
+        e1000->rx_descs[i].addr = range->mappings[0]->source->palloc.paddrs[0];
+        e1000->rx_descs[i].status = 0;
+
+        pman_range_free(range);
+    }
+
+    e1000_write_command(e1000, REG_RXDESCLO, rx_paddr & 0xFFFFFFFF);
+    e1000_write_command(e1000, REG_RXDESCHI, rx_paddr >> 32);
+    e1000_write_command(e1000, REG_RXDESCLEN, E1000_NUM_RX_DESC * sizeof(e1000_rx_desc_t));
+    e1000_write_command(e1000, REG_RXDESCHEAD, 0);
+    e1000_write_command(e1000, REG_RXDESCTAIL, E1000_NUM_RX_DESC - 1);
+    e1000_write_command(e1000, REG_RCTRL, RCTL_EN | RCTL_BAM | RCTL_BSIZE_2048 | RCTL_SECRC);
+
+    pman_range_free(rx_range);
+}
+
+void e1000_alloc_tx_descs(e1000_t * e1000, pci_device_t * pci_device) {
+    pman_range_t * tx_range = pman_add_anon_map(
+        pman_kernel_context(),
+        NULL,
+        E1000_NUM_TX_DESC * sizeof(e1000_tx_desc_t),
+        PMAN_ANCHOR,
+        PMAN_WRITE
+    );
+
+    e1000->tx_descs = tx_range->vaddr;
+
+    size_t tx_paddr = tx_range->mappings[0]->source->palloc.paddrs[0];
+
+    for (int i = 0; i < E1000_NUM_TX_DESC; i++) {
+        e1000->tx_descs[i].addr = 0;
+        e1000->tx_descs[i].status = TSTA_DD;
+    }
+
+    e1000_write_command(e1000, REG_TXDESCLO, tx_paddr & 0xFFFFFFFF);
+    e1000_write_command(e1000, REG_TXDESCHI, tx_paddr >> 32);
+    e1000_write_command(e1000, REG_TXDESCLEN, E1000_NUM_TX_DESC * sizeof(e1000_tx_desc_t));
+    e1000_write_command(e1000, REG_TXDESCHEAD, 0);
+    e1000_write_command(e1000, REG_TXDESCTAIL, 0);
+    e1000_write_command(e1000, REG_TCTRL, TCTL_EN | TCTL_PSP | (0x10 << 4) | (0x40 << 12));
+
+    pman_range_free(tx_range);
+}
+
+void packet_handler(interrupt_code_t channel, task_state_record_t * tsr, void * interrupt_code) {
+    kprintf("Got int");
+
+    for (size_t i = 0; i < device_count; i++) {
+        e1000_read_command(&devices[i], REG_ICR);
+    }
+}
+
 bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
     switch (pci_get_bar_type(pci_device, 0)) {
         case PCI_BAR_IO: e1000->io_bar = true; break;
@@ -117,7 +196,7 @@ bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
             pman_kernel_context(),
             paddr,
             NULL,
-            PAGE_SIZE,
+            128 * 1024,
             PMAN_ANCHOR,
             PMAN_WRITE
         );
@@ -129,7 +208,13 @@ bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
         kprintf("Got memory base address: %p", e1000->mem_base);
     }
 
-    pci_enable_bus_mastering(pci_device);
+    kprintf("Setting bus mastering and memory space bits");
+    pci_set_command(pci_device, pci_get_command(pci_device) | 0b110);
+
+    kprintf("Resetting device");
+    e1000_write_command(e1000, REG_CTRL, e1000_read_command(e1000, REG_CTRL) | (1 << 26));
+    while (e1000_read_command(e1000, REG_CTRL) & (1 << 26));
+    e1000_write_command(e1000, REG_CTRL, e1000_read_command(e1000, REG_CTRL) | (1 << 6));
 
     kprintf("Detecting EEPROM");
     detect_eeprom(e1000);
@@ -137,8 +222,11 @@ bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
     kprintf("Reading MAC address");
     if (!read_mac_address(e1000)) return false;
 
+    e1000_write_command(e1000, REG_RAL, *(uint32_t *) e1000->mac);
+    e1000_write_command(e1000, REG_RAH, *(uint16_t *) (e1000->mac + 4) | (1u << 31));
+
     kprintf(
-        "MAC address: %i:%i:%i:%i:%i:%i",
+        "MAC address: %H:%H:%H:%H:%H:%H",
         e1000->mac[0],
         e1000->mac[1],
         e1000->mac[2],
@@ -147,16 +235,26 @@ bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
         e1000->mac[5]
     );
 
-    kprintf("Resetting device");
-
-    e1000_write_command(e1000, REG_CTRL, e1000_read_command(e1000, REG_CTRL) | (1 << 26));
-    while (e1000_read_command(e1000, REG_CTRL) & (1 << 26));
-    e1000_write_command(e1000, REG_CTRL, e1000_read_command(e1000, REG_CTRL) | (1 << 26));
-
-    kprintf("Initializing RX ring");
-    for (int i = 0; i < E1000_NUM_RX_DESC; i++) {
-        /* e1000->rx_descs[i].addr = ; */
+    kprintf("Clearing MTA register");
+    for (int i = 0; i < 128; i++) {
+        e1000_write_command(e1000, REG_MTA + i * 4, 0);
     }
+
+    kprintf("Allocating RX ring");
+    e1000_alloc_rx_descs(e1000, pci_device);
+
+    kprintf("Allocating TX ring");
+    e1000_alloc_tx_descs(e1000, pci_device);
+
+    kprintf("Initializing interrupts");
+    e1000_read_command(e1000, REG_ICR);
+    e1000_write_command(e1000, REG_IMASK, 0xDC);
+
+    e1000_write_command(e1000, 0x00C8, 1 << 2);
+
+    /* interrupt_registry_register((interrupt_code_t) IC_PERIPH0, packet_handler); */
+    /* interrupt_registry_register((interrupt_code_t) IC_PERIPH1, packet_handler); */
+    interrupt_registry_register((interrupt_code_t) IC_PERIPH2, packet_handler);
 
     return true;
 }

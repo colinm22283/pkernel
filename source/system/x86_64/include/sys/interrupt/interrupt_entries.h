@@ -32,4 +32,7 @@ extern interrupt_entry_t pic1_keyboard_handler_entry;
 extern interrupt_entry_t pic1_com2_handler_entry;
 extern interrupt_entry_t pic1_com1_handler_entry;
 
+extern interrupt_entry_t pic2_periph0_handler_entry;
+extern interrupt_entry_t pic2_periph1_handler_entry;
+extern interrupt_entry_t pic2_periph2_handler_entry;
 extern interrupt_entry_t pic2_mouse_handler_entry;

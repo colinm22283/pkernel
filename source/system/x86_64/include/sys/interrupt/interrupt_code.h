@@ -22,6 +22,9 @@ enum {
     IC_KEYBOARD,
     IC_COM2,
     IC_COM1,
+    IC_PERIPH0,
+    IC_PERIPH1,
+    IC_PERIPH2,
     IC_MOUSE,
 
     IC_MAX,
