@@ -123,6 +123,8 @@ typedef struct  __PACKED {
 } e1000_tx_desc_t;
 
 typedef struct {
+    pci_device_t pci_device;
+
     bool io_bar;
     uint16_t io_base;
     char * mem_base;
@@ -131,6 +133,8 @@ typedef struct {
 
     uint16_t rx_cur;
     uint16_t tx_cur;
+
+    char * rx_vaddrs[E1000_NUM_RX_DESC];
 
     e1000_rx_desc_t * rx_descs;
     e1000_tx_desc_t * tx_descs;

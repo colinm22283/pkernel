@@ -16,6 +16,8 @@
 
 #include <mod_defs.h>
 
+void e1000_handle_recieve(e1000_t * e1000);
+
 void e1000_write_command(e1000_t * e1000, uint16_t address, uint32_t value) {
     if (!e1000->io_bar) {
         *(volatile uint32_t *) (e1000->mem_base + address) = value;
@@ -126,6 +128,8 @@ void e1000_alloc_rx_descs(e1000_t * e1000, pci_device_t * pci_device) {
         e1000->rx_descs[i].addr = range->mappings[0]->source->palloc.paddrs[0];
         e1000->rx_descs[i].status = 0;
 
+        e1000->rx_vaddrs[i] = range->vaddr;
+
         pman_range_free(range);
     }
 
@@ -167,15 +171,26 @@ void e1000_alloc_tx_descs(e1000_t * e1000, pci_device_t * pci_device) {
     pman_range_free(tx_range);
 }
 
-void packet_handler(interrupt_code_t channel, task_state_record_t * tsr, void * interrupt_code) {
-    kprintf("Got int");
-
+void int_handler(interrupt_code_t channel, task_state_record_t * tsr, void * interrupt_code) {
     for (size_t i = 0; i < device_count; i++) {
-        e1000_read_command(&devices[i], REG_ICR);
+        e1000_write_command(&devices[i], REG_IMASK, 0x1);
+        uint32_t icr = e1000_read_command(&devices[i], REG_ICR);
+
+        if (icr & 0x04) {
+            kprintf("Need to restart the link");
+            // TODO: restart the link
+        }
+        else if (icr & 0x80) {
+            e1000_handle_recieve(&devices[i]);
+        }
     }
 }
 
 bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
+    e1000->pci_device = *pci_device;
+
+    e1000->eeprom_exists = false;
+
     switch (pci_get_bar_type(pci_device, 0)) {
         case PCI_BAR_IO: e1000->io_bar = true; break;
 
@@ -250,12 +265,29 @@ bool e1000_init(e1000_t * e1000, pci_device_t * pci_device) {
     e1000_read_command(e1000, REG_ICR);
     e1000_write_command(e1000, REG_IMASK, 0xDC);
 
-    e1000_write_command(e1000, 0x00C8, 1 << 2);
-
-    /* interrupt_registry_register((interrupt_code_t) IC_PERIPH0, packet_handler); */
-    /* interrupt_registry_register((interrupt_code_t) IC_PERIPH1, packet_handler); */
-    interrupt_registry_register((interrupt_code_t) IC_PERIPH2, packet_handler);
+    interrupt_registry_register((interrupt_code_t) IC_PERIPH0, int_handler);
+    interrupt_registry_register((interrupt_code_t) IC_PERIPH1, int_handler);
+    interrupt_registry_register((interrupt_code_t) IC_PERIPH2, int_handler);
 
     return true;
+}
+
+void e1000_handle_recieve(e1000_t * e1000) {
+    while (e1000->rx_descs[e1000->rx_cur].status & 0x1) {
+        char * buf = e1000->rx_vaddrs[e1000->rx_cur];
+        e1000_rx_desc_t * desc = &e1000->rx_descs[e1000->rx_cur];
+
+        uint16_t len = desc->length;
+
+        for (uint16_t i = 0; i < len; i++) {
+            printf("%c", buf[i]);
+        }
+        printf("\n");
+
+        desc->status = 0;
+        uint16_t old_cur = e1000->rx_cur;
+        e1000->rx_cur = (e1000->rx_cur + 1) % E1000_NUM_RX_DESC;
+        e1000_write_command(e1000, REG_RXDESCTAIL, old_cur);
+    }
 }
 
